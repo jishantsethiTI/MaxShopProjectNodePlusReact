@@ -11,10 +11,10 @@ if you just want to get it running — this doc is for understanding *how* it wo
    │  React SPA (client/)
    │  fetch('/api/products'), fetch('/api/cart'), ...
    ▼
- Express (app.ts)
+ Express (server/app.ts)
    │
-   ├─ routes/  → controllers/  → models/  →  MySQL          (products)
-   │                                     └─  data/cart.json  (cart)
+   ├─ routes/  → controllers/  → models/  →  MySQL                 (products)
+   │                                     └─  server/data/cart.json  (cart)
    │
    ▼
  JSON response back up to the browser
@@ -29,24 +29,24 @@ filesystem. Nothing above a model ever runs a SQL query or reads a file directly
 
 **Reading a single product** (`GET /api/products/5`):
 
-1. `routes/shop.ts` matches `GET /products/:productId` → calls `controllers/shop.ts#getProduct`.
+1. `server/routes/shop.ts` matches `GET /products/:productId` → calls `server/controllers/shop.ts#getProduct`.
 2. The controller converts the URL's `:productId` (a string) to a number, and rejects the
    request with `400` if that fails.
-3. It calls `models/product.ts#findById(5)`, which runs a parameterized
+3. It calls `server/models/product.ts#findById(5)`, which runs a parameterized
    `SELECT * FROM products WHERE id = ?` against MySQL (via the shared pool in
-   `util/database.ts`) — one targeted row, not "fetch everything and filter in JS".
+   `server/util/database.ts`) — one targeted row, not "fetch everything and filter in JS".
 4. If no row comes back, the controller responds `404`. Otherwise it responds `200` with the
    product as JSON.
 
 **Adding something to the cart** (`POST /api/cart`):
 
-1. `routes/shop.ts` matches `POST /cart` → calls `controllers/shop.ts#postCart`.
+1. `server/routes/shop.ts` matches `POST /cart` → calls `server/controllers/shop.ts#postCart`.
 2. The controller looks up the product by id (same `findById` as above) to get its current
    price and confirm it actually exists.
-3. It calls `models/cart.ts#addProduct(id, price)`. **This is the one model that doesn't use
-   MySQL at all** — it reads and rewrites `data/cart.json` directly with `fs/promises`. That's
-   a deliberate simplification for this project (there's only one shared cart, no user
-   accounts/sessions exist), not an oversight.
+3. It calls `server/models/cart.ts#addProduct(id, price)`. **This is the one model that
+   doesn't use MySQL at all** — it reads and rewrites `server/data/cart.json` directly with
+   `fs/promises`. That's a deliberate simplification for this project (there's only one
+   shared cart, no user accounts/sessions exist), not an oversight.
 4. The updated cart is returned as JSON.
 
 Every other endpoint follows the same route → controller → model → (MySQL or `cart.json`)
@@ -82,9 +82,9 @@ a real "not found" message instead of crashing when a product id doesn't exist.
 | Processes | 2 (`tsx watch app.ts` + Vite dev server) | 1 (`tsx app.ts`) |
 | Ports | API on `:3000`, frontend on `:5173` | Everything on `:3000` |
 | How the frontend reaches the API | Vite's dev proxy forwards `/api/*` to `:3000` (`client/vite.config.ts`) | Same origin — no proxy needed |
-| How the frontend is served | Vite dev server (instant HMR) | `express.static(client/dist)` in `app.ts` |
+| How the frontend is served | Vite dev server (instant HMR) | `express.static(client/dist)` in `server/app.ts` |
 
-In production, `app.ts` also registers a catch-all route *after* the static file server: any
+In production, `server/app.ts` also registers a catch-all route *after* the static file server: any
 request that isn't an `/api/*` call and doesn't match a real file gets `client/dist/index.html`
 sent back instead of a 404. That's needed because React Router handles routes like
 `/products/3` entirely in the browser — there's no `products/3` file on disk — so a hard
@@ -107,18 +107,19 @@ refresh (or someone pasting that URL directly) needs the server to still hand ba
 | GET | `/api/orders` | — | `[]` (placeholder — no real order model exists) |
 
 `Product` shape: `{ id, title, imageUrl, description, price }` (see `client/src/api/types.ts`
-and `models/product.ts`).
+and `server/models/product.ts`).
 
 ## Known simplifications / intentionally out of scope
 
 - **No authentication or authorization anywhere.** There's a single shared cart and no
   concept of separate users. Admin routes aren't protected.
-- **Cart stays file-based on purpose.** `models/cart.ts` reads/writes `data/cart.json`
-  instead of MySQL — not migrated as part of the backend rewrite, and not planned to be.
+- **Cart stays file-based on purpose.** `server/models/cart.ts` reads/writes
+  `server/data/cart.json` instead of MySQL — not migrated as part of the backend rewrite,
+  and not planned to be.
 - **`/orders` and `/checkout` are intentional placeholders**, not unfinished work from any
   particular rewrite — the original EJS version of this project had the same stub page and
   empty template.
-- **`data/products.json` is a stale, unused leftover** from before the product model moved
-  to MySQL. It is never read by the running app.
+- **`server/data/products.json` is a stale, unused leftover** from before the product model
+  moved to MySQL. It is never read by the running app.
 - **The MySQL database is still named `nodecourse`**, a naming leftover from the original
   course project, kept as-is.

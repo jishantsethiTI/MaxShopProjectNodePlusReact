@@ -24,7 +24,7 @@ app.use('/api', shopRoutes);
 app.use('/api', errorController.get404);
 
 // Everything below this line is for serving the React frontend, not the API.
-const clientDist = path.join(import.meta.dirname, 'client', 'dist');
+const clientDist = path.join(import.meta.dirname, '..', 'client', 'dist');
 app.use(express.static(clientDist));
 // React Router handles routes like /products/3 entirely in the browser —
 // there's no matching file for that path on disk. So for any request that
