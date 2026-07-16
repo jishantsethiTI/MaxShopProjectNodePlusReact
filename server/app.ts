@@ -1,11 +1,15 @@
 /**
- * Express app entry point. Two jobs live in this one file:
- *   1. Serve the JSON REST API under /api (see routes/ and controllers/).
- *   2. Serve the built React app (client/dist) for everything else.
+ * Express app entry point — a pure JSON REST API under /api, nothing
+ * else. It does NOT serve the React frontend (see client/ instead,
+ * deployed separately). This is the split-deployment model: this server
+ * could be deployed on its own as e.g. api.example.com, and the built
+ * frontend hosted entirely separately (Netlify/Vercel/S3/etc.) as
+ * e.g. example.com — they never need to be the same process or the
+ * same origin.
  * Run directly with `tsx` — there's no compile step for the backend.
  */
-import path from 'path';
-
+import 'dotenv/config';
+import cors from 'cors';
 import express from 'express';
 
 import * as errorController from './controllers/error.ts';
@@ -14,6 +18,13 @@ import shopRoutes from './routes/shop.ts';
 
 const app = express();
 
+// Since the frontend is a separate origin (a different port in dev, a
+// different domain entirely in production), the browser will block its
+// fetch() calls to this API unless the API explicitly allows that origin
+// via CORS headers. CLIENT_ORIGIN is whatever origin the frontend is
+// actually served from — see .env.example.
+app.use(cors({ origin: process.env.CLIENT_ORIGIN }));
+
 // Parses incoming JSON request bodies (the React client sends JSON, not
 // HTML form data) into req.body for the controllers to read.
 app.use(express.json());
@@ -21,20 +32,10 @@ app.use(express.json());
 app.use('/api/admin', adminRoutes);
 app.use('/api', shopRoutes);
 // Anything under /api that didn't match a route above is a genuine 404.
+// There's no catch-all beyond this — unlike a combined server, this API
+// has nothing else to fall back to serving.
 app.use('/api', errorController.get404);
 
-// Everything below this line is for serving the React frontend, not the API.
-const clientDist = path.join(import.meta.dirname, '..', 'client', 'dist');
-app.use(express.static(clientDist));
-// React Router handles routes like /products/3 entirely in the browser —
-// there's no matching file for that path on disk. So for any request that
-// isn't a real static file and isn't an /api route, hand back index.html
-// and let the React app's own router take over from there. Without this,
-// a hard refresh (or a bookmark) on a client-side route would 404.
-app.use((req, res) => {
-  res.sendFile(path.join(clientDist, 'index.html'));
-});
-
 app.listen(3000, () => {
-  console.log('API + client listening on http://localhost:3000');
+  console.log('API listening on http://localhost:3000');
 });

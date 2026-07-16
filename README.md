@@ -6,6 +6,11 @@ started life as Maximilian Schwarzmüller's "NodeJS – The Complete Guide" cour
 (a server-rendered EJS app) and was rewritten step by step into this ESM/TypeScript
 backend + React frontend split, as a way to learn both stacks side by side.
 
+The backend and frontend are **genuinely separate deployments** — not just separate folders.
+`server/` is a pure JSON API with no idea the frontend exists; `client/` is a standalone
+static site that talks to the API over the network (CORS), the same way it would if the API
+were hosted at `api.example.com` and the site at `example.com`. Neither one serves the other.
+
 If you're new to this codebase, see [`ARCHITECTURE.md`](./ARCHITECTURE.md) for a deeper
 walkthrough of how a request actually flows through the app.
 
@@ -37,14 +42,17 @@ cd ../client
 npm install
 ```
 
-Then, from `server/`, copy `.env.example` to `.env` and fill in your local MySQL credentials:
+Then set up environment variables for both halves — copy each `.env.example` to `.env`:
 
 ```bash
 cd server
-cp .env.example .env
+cp .env.example .env   # fill in your local MySQL credentials
+
+cd ../client
+cp .env.example .env   # points at the API's URL, defaults to localhost:3000
 ```
 
-`.env` is gitignored — it's never committed, so your password never ends up in git history.
+Both `.env` files are gitignored — nothing in them ends up in git history.
 
 ## Running in development
 
@@ -62,24 +70,31 @@ npm run dev
 # runs Vite — the React app on http://localhost:5173
 ```
 
-Open **http://localhost:5173** in your browser — that's the app. `client/vite.config.ts`
-proxies any request to `/api/*` through to `http://localhost:3000`, so the React app can
-call `fetch('/api/products')` as a plain relative URL and never needs a CORS setup in dev.
+Open **http://localhost:5173** in your browser — that's the app. The frontend calls the API
+directly at `VITE_API_URL` (`client/.env`, defaults to `http://localhost:3000`) using plain
+`fetch()`, and the API allows that cross-origin request via CORS (`CLIENT_ORIGIN` in
+`server/.env`). There's no dev proxy — this is meant to mirror how they'd talk to each other
+in production too, just on localhost.
 
 ## Building for production
 
+The two halves deploy **completely separately** — there's no single combined build:
+
 ```bash
 cd client
-npm run build         # produces client/dist/
+npm run build   # produces client/dist/ — a plain static site, deploy it anywhere
+                 # (Netlify, Vercel, S3+CloudFront, ...) with VITE_API_URL set to your
+                 # real deployed API's URL
 
 cd ../server
-npm run start-server  # runs `tsx app.ts`
+npm run start-server   # runs `tsx app.ts` — deploy this anywhere Node can run
+                         # (a VPS, Railway, Render, ...) with CLIENT_ORIGIN set to your
+                         # real deployed frontend's URL
 ```
 
-In production there's just **one process, one port** (`http://localhost:3000`): `server/app.ts`
-serves the JSON API under `/api/*` and also serves the built React app from
-`client/dist`, with a fallback route so client-side routes (like `/products/3`) still work
-even on a hard page refresh. See `ARCHITECTURE.md` for why that fallback is needed.
+Visiting the API's URL directly (e.g. `http://localhost:3000/`) will **not** show the
+website — only `/api/*` routes exist on this server. See `ARCHITECTURE.md` for why this
+split (vs. one combined server) is how the project is set up.
 
 ## Project structure
 

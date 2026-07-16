@@ -8,10 +8,10 @@ if you just want to get it running — this doc is for understanding *how* it wo
 ```
  Browser
    │
-   │  React SPA (client/)
-   │  fetch('/api/products'), fetch('/api/cart'), ...
+   │  React SPA (client/) — a separate origin from the API, always
+   │  fetch(`${VITE_API_URL}/api/products`), fetch(`${VITE_API_URL}/api/cart`), ...
    ▼
- Express (server/app.ts)
+ Express (server/app.ts) — allows the frontend's origin via CORS
    │
    ├─ routes/  → controllers/  → models/  →  MySQL                 (products)
    │                                     └─  server/data/cart.json  (cart)
@@ -20,9 +20,16 @@ if you just want to get it running — this doc is for understanding *how* it wo
  JSON response back up to the browser
 ```
 
-The backend is a fairly classic layered Express app: **routes** decide which URL+verb maps
-to which function, **controllers** handle the actual request (validate input, call a model,
-send a response), and **models** are the only code allowed to touch the database or
+`server/` and `client/` are **two independent deployments**, not one app split into two
+folders. `server/` knows nothing about the frontend — no static file serving, no HTML, no
+SPA fallback — it's a pure JSON API. `client/` is a static site (once built) that could be
+hosted anywhere and simply happens to call this particular API's URL. The only thing linking
+them at runtime is: the frontend knows the API's URL (`VITE_API_URL`), and the API allows
+requests from the frontend's origin (`CLIENT_ORIGIN`, enforced via CORS).
+
+The backend itself is a fairly classic layered Express app: **routes** decide which URL+verb
+maps to which function, **controllers** handle the actual request (validate input, call a
+model, send a response), and **models** are the only code allowed to touch the database or
 filesystem. Nothing above a model ever runs a SQL query or reads a file directly.
 
 ## Backend request flow — two traced examples
@@ -75,21 +82,30 @@ loading", `null` means "confirmed not found", and an actual `Product` means "loa
 distinct states, not a single `loading` boolean — that distinction is what lets the page show
 a real "not found" message instead of crashing when a product id doesn't exist.
 
-## Dev vs. production serving
+## Dev vs. production — same architecture, just different URLs
+
+Unlike a lot of small full-stack projects, dev and prod here use the **same shape** — two
+separate origins talking over CORS — rather than switching to a combined single-server setup
+in production. Only the actual URLs change:
 
 |  | Development | Production |
 |---|---|---|
-| Processes | 2 (`tsx watch app.ts` + Vite dev server) | 1 (`tsx app.ts`) |
-| Ports | API on `:3000`, frontend on `:5173` | Everything on `:3000` |
-| How the frontend reaches the API | Vite's dev proxy forwards `/api/*` to `:3000` (`client/vite.config.ts`) | Same origin — no proxy needed |
-| How the frontend is served | Vite dev server (instant HMR) | `express.static(client/dist)` in `server/app.ts` |
+| Processes | 2 (`tsx watch app.ts` + Vite dev server) | 2 (deployed separately, e.g. a Node host + a static host) |
+| Frontend's URL | `http://localhost:5173` | Wherever `client/dist` is deployed (Netlify/Vercel/S3/...) |
+| API's URL | `http://localhost:3000` | Wherever `server/` is deployed (a VPS/Railway/Render/...) |
+| How the frontend reaches the API | Direct `fetch()` to `VITE_API_URL` (`client/.env`) | Same — just `VITE_API_URL` points at the real deployed API |
+| How the API allows that request | CORS, allowing `CLIENT_ORIGIN` (`server/.env`) | Same — just `CLIENT_ORIGIN` is the real deployed frontend's URL |
 
-In production, `server/app.ts` also registers a catch-all route *after* the static file server: any
-request that isn't an `/api/*` call and doesn't match a real file gets `client/dist/index.html`
-sent back instead of a 404. That's needed because React Router handles routes like
-`/products/3` entirely in the browser — there's no `products/3` file on disk — so a hard
-refresh (or someone pasting that URL directly) needs the server to still hand back the app's
-`index.html` and let React Router take it from there.
+Because `client/dist` is just static files (HTML/CSS/JS) once built, it doesn't need Node or
+Express to serve it at all — any static host works. And because `server/` never serves HTML,
+visiting its URL directly (e.g. `http://localhost:3000/`) returns a 404, not the website —
+only `/api/*` routes exist on it.
+
+(An earlier version of this project had `server/app.ts` also serve the built frontend from
+the same process, with a catch-all route sending back `client/dist/index.html` for any
+non-API request so client-side routes like `/products/3` would survive a hard refresh. That
+combined-server approach is also common and simpler to deploy as a single unit — this
+project moved away from it specifically to demonstrate the split-deployment model.)
 
 ## API contract
 

@@ -5,16 +5,17 @@
  * and there's nothing a bigger data-fetching library would meaningfully
  * simplify yet.
  */
+import { API_URL } from './config';
 import type { Product, ProductInput } from './types';
 
 export async function getProducts(): Promise<Product[]> {
-  const res = await fetch('/api/products');
+  const res = await fetch(`${API_URL}/api/products`);
   return res.json();
 }
 
 /** Returns null (instead of throwing) when the product doesn't exist, so pages can show a "not found" message. */
 export async function getProduct(id: number): Promise<Product | null> {
-  const res = await fetch(`/api/products/${id}`);
+  const res = await fetch(`${API_URL}/api/products/${id}`);
   if (!res.ok) {
     return null;
   }
@@ -22,12 +23,12 @@ export async function getProduct(id: number): Promise<Product | null> {
 }
 
 export async function getAdminProducts(): Promise<Product[]> {
-  const res = await fetch('/api/admin/products');
+  const res = await fetch(`${API_URL}/api/admin/products`);
   return res.json();
 }
 
 export async function createProduct(input: ProductInput): Promise<Product> {
-  const res = await fetch('/api/admin/products', {
+  const res = await fetch(`${API_URL}/api/admin/products`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -36,7 +37,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 }
 
 export async function updateProduct(id: number, input: ProductInput): Promise<Product> {
-  const res = await fetch(`/api/admin/products/${id}`, {
+  const res = await fetch(`${API_URL}/api/admin/products/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -45,5 +46,5 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
 }
 
 export async function deleteProduct(id: number): Promise<void> {
-  await fetch(`/api/admin/products/${id}`, { method: 'DELETE' });
+  await fetch(`${API_URL}/api/admin/products/${id}`, { method: 'DELETE' });
 }
