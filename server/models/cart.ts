@@ -14,7 +14,9 @@ import path from 'path';
 const p = path.join(import.meta.dirname, '..', 'data', 'cart.json');
 
 interface CartProduct {
-  id: number;
+  // The product's _id as a hex string (see models/product.ts). Stored as a
+  // string, not an ObjectId, since this is written to a plain JSON file.
+  id: string;
   qty: number;
 }
 
@@ -35,7 +37,7 @@ async function readCart(): Promise<CartData> {
 
 export default class Cart {
   /** Adds a product to the cart, or bumps its quantity by one if it's already in there. */
-  static async addProduct(id: number, productPrice: string | number): Promise<CartData> {
+  static async addProduct(id: string, productPrice: string | number): Promise<CartData> {
     const cart = await readCart();
     const existingProductIndex = cart.products.findIndex(prod => prod.id === id);
     const existingProduct = cart.products[existingProductIndex];
@@ -50,7 +52,7 @@ export default class Cart {
     return cart;
   }
 
-  static async deleteProduct(id: number, productPrice: string | number): Promise<CartData> {
+  static async deleteProduct(id: string, productPrice: string | number): Promise<CartData> {
     const cart = await readCart();
     const product = cart.products.find(prod => prod.id === id);
     if (!product) {

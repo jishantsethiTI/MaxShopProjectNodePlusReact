@@ -14,7 +14,7 @@ export async function getProducts(): Promise<Product[]> {
 }
 
 /** Returns null (instead of throwing) when the product doesn't exist, so pages can show a "not found" message. */
-export async function getProduct(id: number): Promise<Product | null> {
+export async function getProduct(id: string): Promise<Product | null> {
   const res = await fetch(`${API_URL}/api/products/${id}`);
   if (!res.ok) {
     return null;
@@ -36,7 +36,7 @@ export async function createProduct(input: ProductInput): Promise<Product> {
   return res.json();
 }
 
-export async function updateProduct(id: number, input: ProductInput): Promise<Product> {
+export async function updateProduct(id: string, input: ProductInput): Promise<Product> {
   const res = await fetch(`${API_URL}/api/admin/products/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
@@ -45,6 +45,6 @@ export async function updateProduct(id: number, input: ProductInput): Promise<Pr
   return res.json();
 }
 
-export async function deleteProduct(id: number): Promise<void> {
+export async function deleteProduct(id: string): Promise<void> {
   await fetch(`${API_URL}/api/admin/products/${id}`, { method: 'DELETE' });
 }

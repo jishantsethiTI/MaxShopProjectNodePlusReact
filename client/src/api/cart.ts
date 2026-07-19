@@ -7,7 +7,7 @@ export async function getCart(): Promise<Cart> {
   return res.json();
 }
 
-export async function addToCart(productId: number): Promise<Cart> {
+export async function addToCart(productId: string): Promise<Cart> {
   const res = await fetch(`${API_URL}/api/cart`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -16,7 +16,7 @@ export async function addToCart(productId: number): Promise<Cart> {
   return res.json();
 }
 
-export async function removeFromCart(productId: number): Promise<Cart> {
+export async function removeFromCart(productId: string): Promise<Cart> {
   const res = await fetch(`${API_URL}/api/cart/${productId}`, { method: 'DELETE' });
   return res.json();
 }

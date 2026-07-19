@@ -15,6 +15,7 @@ import express from 'express';
 import * as errorController from './controllers/error.ts';
 import adminRoutes from './routes/admin.ts';
 import shopRoutes from './routes/shop.ts';
+import { connectMongo } from './util/mongoDb.ts';
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.use('/api', shopRoutes);
 // has nothing else to fall back to serving.
 app.use('/api', errorController.get404);
 
+await connectMongo();
 app.listen(3000, () => {
   console.log('API listening on http://localhost:3000');
 });

@@ -14,7 +14,7 @@ function CartPage() {
     getCart().then(setCart);
   }, []);
 
-  const handleDelete = (event: FormEvent, productId: number) => {
+  const handleDelete = (event: FormEvent, productId: string) => {
     event.preventDefault();
     // Re-render with whatever cart the server sends back, rather than
     // guessing the new state locally — keeps this page always in sync
@@ -38,10 +38,10 @@ function CartPage() {
     <main>
       <ul className="cart__item-list">
         {cart.products.map(item => (
-          <li className="cart__item" key={item.productData.id}>
+          <li className="cart__item" key={item.productData._id}>
             <h1>{item.productData.title}</h1>
             <h2>Quantity: {item.qty}</h2>
-            <form onSubmit={event => handleDelete(event, item.productData.id)}>
+            <form onSubmit={event => handleDelete(event, item.productData._id)}>
               <button className="btn danger" type="submit">
                 Delete
               </button>

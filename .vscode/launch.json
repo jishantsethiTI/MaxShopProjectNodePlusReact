@@ -1,0 +1,40 @@
+{
+  // Debug configs for ModernShop. See README/ARCHITECTURE for how the app runs.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Backend: VS Code launches Node directly (not the tsx wrapper script)
+      // and tells Node to load tsx as an ESM import hook via --import.
+      // This gives VS Code full ownership of the Node process so source maps
+      // for every .ts file (routes, controllers, models) register correctly.
+      "type": "node",
+      "request": "launch",
+      "name": "Debug API (server)",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--import", "tsx/esm"],
+      "program": "${workspaceFolder}/server/app.ts",
+      "cwd": "${workspaceFolder}/server",
+      "console": "integratedTerminal",
+      "sourceMaps": true,
+      "resolveSourceMapLocations": ["${workspaceFolder}/**", "!**/node_modules/**"],
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+    },
+    {
+      // Frontend: launches Chrome against the Vite dev server. Vite must
+      // already be running (npm run dev in client/). webRoot points at the
+      // client folder so breakpoints in client/src/*.tsx map correctly.
+      "type": "chrome",
+      "request": "launch",
+      "name": "Debug client (Chrome)",
+      "url": "http://localhost:5173",
+      "webRoot": "${workspaceFolder}/client"
+    }
+  ],
+  "compounds": [
+    {
+      // Runs both at once (F5). Still start Vite (npm run dev) first.
+      "name": "Debug full stack",
+      "configurations": ["Debug API (server)", "Debug client (Chrome)"]
+    }
+  ]
+}

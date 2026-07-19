@@ -7,7 +7,7 @@
 import type { FormEvent } from 'react';
 import { addToCart } from '../api/cart';
 
-function AddToCartForm({ productId }: { productId: number }) {
+function AddToCartForm({ productId }: { productId: string }) {
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     addToCart(productId);
