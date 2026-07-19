@@ -17,10 +17,10 @@ function ProductCard({ product }: { product: Product }) {
         <p className="product__description">{product.description}</p>
       </div>
       <div className="card__actions">
-        <Link to={`/products/${product.id}`} className="btn">
+        <Link to={`/products/${product._id}`} className="btn">
           Details
         </Link>
-        <AddToCartForm productId={product.id} />
+        <AddToCartForm productId={product._id} />
       </div>
     </article>
   );

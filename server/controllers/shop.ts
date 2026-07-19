@@ -5,8 +5,10 @@
  * is the "manage products" side.
  */
 import type { Request, Response } from 'express';
+import { ObjectId } from 'mongodb';
 
 import Product from '../models/product.ts';
+import type { ProductDoc } from '../models/product.ts';
 import Cart from '../models/cart.ts';
 
 export const getProducts = async (req: Request, res: Response) => {
@@ -15,8 +17,8 @@ export const getProducts = async (req: Request, res: Response) => {
 };
 
 export const getProduct = async (req: Request, res: Response) => {
-  const prodId = Number(req.params.productId);
-  if (Number.isNaN(prodId)) {
+  const prodId = req.params.productId;
+  if (!ObjectId.isValid(prodId)) {
     return res.status(400).json({ message: 'Invalid product id' });
   }
   const product = await Product.findById(prodId);
@@ -37,16 +39,18 @@ export const getCart = async (req: Request, res: Response) => {
   const products = await Product.fetchAll();
   const cartProducts = cart.products
     .map(cartItem => {
-      const productData = products.find(product => product.id === cartItem.id);
+      // product._id is an ObjectId; cartItem.id is its hex string. Comparing
+      // an ObjectId to a string with === is always false, so stringify first.
+      const productData = products.find(product => product._id?.toString() === cartItem.id);
       return productData ? { productData, qty: cartItem.qty } : null;
     })
-    .filter((item): item is { productData: Product; qty: number } => item !== null);
+    .filter((item): item is { productData: ProductDoc; qty: number } => item !== null);
   res.json({ products: cartProducts, totalPrice: cart.totalPrice });
 };
 
 export const postCart = async (req: Request, res: Response) => {
-  const prodId = Number(req.body.productId);
-  if (Number.isNaN(prodId)) {
+  const prodId = req.body.productId;
+  if (!ObjectId.isValid(prodId)) {
     return res.status(400).json({ message: 'Invalid product id' });
   }
   const product = await Product.findById(prodId);
@@ -58,8 +62,8 @@ export const postCart = async (req: Request, res: Response) => {
 };
 
 export const deleteCartProduct = async (req: Request, res: Response) => {
-  const prodId = Number(req.params.productId);
-  if (Number.isNaN(prodId)) {
+  const prodId = req.params.productId;
+  if (!ObjectId.isValid(prodId)) {
     return res.status(400).json({ message: 'Invalid product id' });
   }
   const product = await Product.findById(prodId);

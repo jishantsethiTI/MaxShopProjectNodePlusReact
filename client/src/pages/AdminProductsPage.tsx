@@ -14,11 +14,11 @@ function AdminProductsPage() {
     getAdminProducts().then(setProducts);
   }, []);
 
-  const handleDelete = async (productId: number) => {
+  const handleDelete = async (productId: string) => {
     await deleteProduct(productId);
     // Remove it from local state immediately rather than re-fetching the
     // whole list — the DELETE request already told us it succeeded.
-    setProducts(current => current.filter(product => product.id !== productId));
+    setProducts(current => current.filter(product => product._id !== productId));
   };
 
   if (products.length === 0) {
@@ -33,7 +33,7 @@ function AdminProductsPage() {
     <main>
       <div className="grid">
         {products.map(product => (
-          <article className="card product-item" key={product.id}>
+          <article className="card product-item" key={product._id}>
             <header className="card__header">
               <h1 className="product__title">{product.title}</h1>
             </header>
@@ -45,13 +45,13 @@ function AdminProductsPage() {
               <p className="product__description">{product.description}</p>
             </div>
             <div className="card__actions">
-              <Link to={`/admin/edit-product/${product.id}`} className="btn">
+              <Link to={`/admin/edit-product/${product._id}`} className="btn">
                 Edit
               </Link>
               <form
                 onSubmit={event => {
                   event.preventDefault();
-                  handleDelete(product.id);
+                  handleDelete(product._id);
                 }}
               >
                 <button className="btn" type="submit">

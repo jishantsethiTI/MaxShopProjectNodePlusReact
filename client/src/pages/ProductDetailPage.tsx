@@ -24,7 +24,9 @@ function ProductDetailPage() {
 
   useEffect(() => {
     setProduct(undefined);
-    getProduct(Number(productId)).then(setProduct);
+    if (productId) {
+      getProduct(productId).then(setProduct);
+    }
   }, [productId]);
 
   useDocumentTitle(
@@ -52,7 +54,7 @@ function ProductDetailPage() {
       </div>
       <h2>{product.price}</h2>
       <p>{product.description}</p>
-      <AddToCartForm productId={product.id} />
+      <AddToCartForm productId={product._id} />
     </main>
   );
 }

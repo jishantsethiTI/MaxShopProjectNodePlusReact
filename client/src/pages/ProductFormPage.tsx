@@ -26,8 +26,8 @@ function ProductFormPage() {
   useEffect(() => {
     // Only fetch existing data when editing — the add-product form
     // should just stay blank.
-    if (editing) {
-      getProduct(Number(productId)).then(product => {
+    if (editing && productId) {
+      getProduct(productId).then(product => {
         if (!product) {
           return;
         }
@@ -42,8 +42,8 @@ function ProductFormPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const input = { title, imageUrl, price: Number(price), description };
-    if (editing) {
-      await updateProduct(Number(productId), input);
+    if (editing && productId) {
+      await updateProduct(productId, input);
       navigate('/admin/products');
     } else {
       await createProduct(input);

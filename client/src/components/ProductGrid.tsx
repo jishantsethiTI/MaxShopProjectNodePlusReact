@@ -10,7 +10,7 @@ function ProductGrid({ products }: { products: Product[] }) {
   return (
     <div className="grid">
       {products.map(product => (
-        <ProductCard key={product.id} product={product} />
+        <ProductCard key={product._id} product={product} />
       ))}
     </div>
   );
