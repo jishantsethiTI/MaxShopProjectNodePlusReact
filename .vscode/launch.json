@@ -3,20 +3,21 @@
   "version": "0.2.0",
   "configurations": [
     {
-      // Backend: VS Code LAUNCHES the Express API through tsx with the
-      // debugger attached from the first line — set breakpoints in any
-      // server/*.ts file. (Note: this runs `tsx app.ts`, NOT `tsx watch`,
-      // because watch-mode restarts drop the debugger connection.)
+      // Backend: VS Code launches Node directly (not the tsx wrapper script)
+      // and tells Node to load tsx as an ESM import hook via --import.
+      // This gives VS Code full ownership of the Node process so source maps
+      // for every .ts file (routes, controllers, models) register correctly.
       "type": "node",
       "request": "launch",
       "name": "Debug API (server)",
-      "runtimeExecutable": "${workspaceFolder}/server/node_modules/.bin/tsx",
-      "runtimeArgs": ["app.ts"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--import", "tsx/esm"],
+      "program": "${workspaceFolder}/server/app.ts",
       "cwd": "${workspaceFolder}/server",
       "console": "integratedTerminal",
       "sourceMaps": true,
       "resolveSourceMapLocations": ["${workspaceFolder}/**", "!**/node_modules/**"],
-      "skipFiles": ["<node_internals>/**", "${workspaceFolder}/server/node_modules/**"]
+      "skipFiles": ["<node_internals>/**", "**/node_modules/**"]
     },
     {
       // Frontend: launches Chrome against the Vite dev server. Vite must
